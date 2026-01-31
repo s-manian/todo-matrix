@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='2' y='2' width='20' height='20' rx='3' fill='%23e94560'/><path d='M6 12l4 4 8-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #222;
+        }
+
+        .add-task {
+            display: flex;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .add-task input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #fff;
+            color: #333;
+        }
+
+        .add-task input[type="text"]::placeholder {
+            color: #999;
+        }
+
+        .add-task select {
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .add-task button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #e94560;
+            color: #fff;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        .add-task button:hover {
+            background: #ff6b6b;
+        }
+
+        .matrix-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .column-headers {
+            display: grid;
+            grid-template-columns: 40px 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .column-headers span {
+            font-weight: 600;
+            color: #666;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .matrix-wrapper {
+            display: grid;
+            grid-template-columns: 40px 1fr;
+            gap: 10px;
+        }
+
+        .row-labels {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .row-label {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            writing-mode: vertical-lr;
+            transform: rotate(180deg);
+            font-weight: 600;
+            color: #666;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .matrix {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .quadrant {
+            background: #fff;
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 200px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 3px solid;
+        }
+
+        .quadrant.q1 {
+            border-color: #dc2626;
+        }
+
+        .quadrant.q2 {
+            border-color: #f59e0b;
+        }
+
+        .quadrant.q3 {
+            border-color: #2563eb;
+        }
+
+        .quadrant.q4 {
+            border-color: #9ca3af;
+        }
+
+        .task-list {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            transition: opacity 0.2s;
+        }
+
+        .task-item.completed {
+            opacity: 0.5;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+        }
+
+        .task-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #e94560;
+        }
+
+        .task-text {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0 5px;
+            transition: color 0.2s;
+        }
+
+        .delete-btn:hover {
+            color: #e94560;
+        }
+
+        @media (max-width: 768px) {
+            .matrix {
+                grid-template-columns: 1fr;
+            }
+
+            .column-headers,
+            .row-labels {
+                display: none;
+            }
+
+            .matrix-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>To-Do List</h1>
+
+    <div class="add-task">
+        <input type="text" id="taskInput" placeholder="Enter a new task...">
+        <select id="urgentSelect">
+            <option value="true">Urgent</option>
+            <option value="false">Not Urgent</option>
+        </select>
+        <select id="importantSelect">
+            <option value="true">Important</option>
+            <option value="false">Not Important</option>
+        </select>
+        <button onclick="addTask()">Add Task</button>
+    </div>
+
+    <div class="matrix-container">
+        <div class="column-headers">
+            <span></span>
+            <span>Urgent</span>
+            <span>Not Urgent</span>
+        </div>
+
+        <div class="matrix-wrapper">
+            <div class="row-labels">
+                <div class="row-label">Important</div>
+                <div class="row-label">Not Important</div>
+            </div>
+
+            <div class="matrix">
+                <div class="quadrant q1" id="urgent-important">
+                    <ul class="task-list"></ul>
+                </div>
+                <div class="quadrant q3" id="not-urgent-important">
+                    <ul class="task-list"></ul>
+                </div>
+                <div class="quadrant q2" id="urgent-not-important">
+                    <ul class="task-list"></ul>
+                </div>
+                <div class="quadrant q4" id="not-urgent-not-important">
+                    <ul class="task-list"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('eisenhowerTasks')) || [];
+
+        function saveTasks() {
+            localStorage.setItem('eisenhowerTasks', JSON.stringify(tasks));
+        }
+
+        function getQuadrantId(urgent, important) {
+            if (urgent && important) return 'urgent-important';
+            if (urgent && !important) return 'urgent-not-important';
+            if (!urgent && important) return 'not-urgent-important';
+            return 'not-urgent-not-important';
+        }
+
+        function renderTasks() {
+            document.querySelectorAll('.task-list').forEach(list => list.innerHTML = '');
+
+            tasks.forEach((task, index) => {
+                const quadrantId = getQuadrantId(task.urgent, task.important);
+                const list = document.querySelector(`#${quadrantId} .task-list`);
+
+                const li = document.createElement('li');
+                li.className = `task-item${task.completed ? ' completed' : ''}`;
+                li.innerHTML = `
+                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${index})">
+                    <span class="task-text">${escapeHtml(task.text)}</span>
+                    <button class="delete-btn" onclick="deleteTask(${index})">×</button>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            const urgent = document.getElementById('urgentSelect').value === 'true';
+            const important = document.getElementById('importantSelect').value === 'true';
+
+            tasks.push({
+                text,
+                urgent,
+                important,
+                completed: false,
+                createdAt: Date.now()
+            });
+
+            saveTasks();
+            renderTasks();
+            input.value = '';
+            input.focus();
+        }
+
+        function toggleTask(index) {
+            tasks.splice(index, 1);
+            saveTasks();
+            renderTasks();
+        }
+
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            saveTasks();
+            renderTasks();
+        }
+
+        document.getElementById('taskInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        document.getElementById('urgentSelect').addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'u') {
+                e.target.value = 'true';
+            } else if (e.key.toLowerCase() === 'n') {
+                e.target.value = 'false';
+            }
+        });
+
+        document.getElementById('importantSelect').addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'i') {
+                e.target.value = 'true';
+            } else if (e.key.toLowerCase() === 'n') {
+                e.target.value = 'false';
+            }
+        });
+
+        renderTasks();
+    </script>
+</body>
+</html>
