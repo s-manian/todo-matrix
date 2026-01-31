@@ -20,10 +20,54 @@
             padding: 20px;
         }
 
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1000px;
+            margin: 0 auto 20px;
+        }
+
         h1 {
-            text-align: center;
-            margin-bottom: 20px;
             color: #222;
+        }
+
+        .auth-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .auth-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .sign-in-btn {
+            background: #4285f4;
+            color: #fff;
+        }
+
+        .sign-in-btn:hover {
+            background: #3367d6;
+        }
+
+        .sign-out-btn {
+            background: #ddd;
+            color: #333;
+        }
+
+        .sign-out-btn:hover {
+            background: #ccc;
         }
 
         .add-task {
@@ -74,6 +118,11 @@
 
         .add-task button:hover {
             background: #ff6b6b;
+        }
+
+        .add-task button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
         }
 
         .matrix-container {
@@ -204,7 +253,19 @@
             color: #e94560;
         }
 
+        .login-prompt {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
         @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
             .matrix {
                 grid-template-columns: 1fr;
             }
@@ -221,7 +282,14 @@
     </style>
 </head>
 <body>
-    <h1>To-Do List</h1>
+    <div class="header">
+        <h1>To-Do List</h1>
+        <div class="auth-section">
+            <span class="user-info" id="userInfo"></span>
+            <button class="auth-btn sign-in-btn" id="signInBtn" onclick="signIn()">Sign in with Google</button>
+            <button class="auth-btn sign-out-btn" id="signOutBtn" onclick="signOut()" style="display:none;">Sign out</button>
+        </div>
+    </div>
 
     <div class="add-task">
         <input type="text" id="taskInput" placeholder="Enter a new task...">
@@ -233,7 +301,7 @@
             <option value="true">Important</option>
             <option value="false">Not Important</option>
         </select>
-        <button onclick="addTask()">Add Task</button>
+        <button id="addTaskBtn" onclick="addTask()" disabled>Add Task</button>
     </div>
 
     <div class="matrix-container">
@@ -266,11 +334,97 @@
         </div>
     </div>
 
-    <script>
-        let tasks = JSON.parse(localStorage.getItem('eisenhowerTasks')) || [];
+    <div class="login-prompt" id="loginPrompt">
+        Sign in with Google to save and sync your tasks across devices.
+    </div>
 
-        function saveTasks() {
-            localStorage.setItem('eisenhowerTasks', JSON.stringify(tasks));
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+        import { getAuth, signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyArwIQny0hhCX1Qj6omSGq1N-A8_GDnTYs",
+            authDomain: "to-do-matrix-54bd8.firebaseapp.com",
+            projectId: "to-do-matrix-54bd8",
+            storageBucket: "to-do-matrix-54bd8.firebasestorage.app",
+            messagingSenderId: "369256890625",
+            appId: "1:369256890625:web:c53bb895a5dc82dc261b00"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+
+        let tasks = [];
+        let currentUser = null;
+        let unsubscribe = null;
+
+        // Auth functions - expose to window for onclick handlers
+        window.signIn = async function() {
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (error) {
+                console.error("Sign in error:", error);
+            }
+        };
+
+        window.signOut = async function() {
+            try {
+                await firebaseSignOut(auth);
+            } catch (error) {
+                console.error("Sign out error:", error);
+            }
+        };
+
+        // Listen for auth state changes
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            updateUI();
+            if (user) {
+                subscribeToTasks();
+            } else {
+                if (unsubscribe) unsubscribe();
+                tasks = [];
+                renderTasks();
+            }
+        });
+
+        function subscribeToTasks() {
+            if (unsubscribe) unsubscribe();
+
+            const q = query(collection(db, "tasks"), where("userId", "==", currentUser.uid));
+            unsubscribe = onSnapshot(q, (snapshot) => {
+                tasks = [];
+                snapshot.forEach((doc) => {
+                    tasks.push({ id: doc.id, ...doc.data() });
+                });
+                tasks.sort((a, b) => a.createdAt - b.createdAt);
+                renderTasks();
+            });
+        }
+
+        function updateUI() {
+            const signInBtn = document.getElementById('signInBtn');
+            const signOutBtn = document.getElementById('signOutBtn');
+            const userInfo = document.getElementById('userInfo');
+            const addTaskBtn = document.getElementById('addTaskBtn');
+            const loginPrompt = document.getElementById('loginPrompt');
+
+            if (currentUser) {
+                signInBtn.style.display = 'none';
+                signOutBtn.style.display = 'block';
+                userInfo.textContent = currentUser.email;
+                addTaskBtn.disabled = false;
+                loginPrompt.style.display = 'none';
+            } else {
+                signInBtn.style.display = 'block';
+                signOutBtn.style.display = 'none';
+                userInfo.textContent = '';
+                addTaskBtn.disabled = true;
+                loginPrompt.style.display = 'block';
+            }
         }
 
         function getQuadrantId(urgent, important) {
@@ -283,16 +437,16 @@
         function renderTasks() {
             document.querySelectorAll('.task-list').forEach(list => list.innerHTML = '');
 
-            tasks.forEach((task, index) => {
+            tasks.forEach((task) => {
                 const quadrantId = getQuadrantId(task.urgent, task.important);
                 const list = document.querySelector(`#${quadrantId} .task-list`);
 
                 const li = document.createElement('li');
-                li.className = `task-item${task.completed ? ' completed' : ''}`;
+                li.className = 'task-item';
                 li.innerHTML = `
-                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${index})">
+                    <input type="checkbox" onchange="window.deleteTask('${task.id}')">
                     <span class="task-text">${escapeHtml(task.text)}</span>
-                    <button class="delete-btn" onclick="deleteTask(${index})">×</button>
+                    <button class="delete-btn" onclick="window.deleteTask('${task.id}')">×</button>
                 `;
                 list.appendChild(li);
             });
@@ -304,7 +458,9 @@
             return div.innerHTML;
         }
 
-        function addTask() {
+        window.addTask = async function() {
+            if (!currentUser) return;
+
             const input = document.getElementById('taskInput');
             const text = input.value.trim();
 
@@ -313,34 +469,31 @@
             const urgent = document.getElementById('urgentSelect').value === 'true';
             const important = document.getElementById('importantSelect').value === 'true';
 
-            tasks.push({
-                text,
-                urgent,
-                important,
-                completed: false,
-                createdAt: Date.now()
-            });
+            try {
+                await addDoc(collection(db, "tasks"), {
+                    text,
+                    urgent,
+                    important,
+                    userId: currentUser.uid,
+                    createdAt: Date.now()
+                });
+                input.value = '';
+                input.focus();
+            } catch (error) {
+                console.error("Error adding task:", error);
+            }
+        };
 
-            saveTasks();
-            renderTasks();
-            input.value = '';
-            input.focus();
-        }
-
-        function toggleTask(index) {
-            tasks.splice(index, 1);
-            saveTasks();
-            renderTasks();
-        }
-
-        function deleteTask(index) {
-            tasks.splice(index, 1);
-            saveTasks();
-            renderTasks();
-        }
+        window.deleteTask = async function(taskId) {
+            try {
+                await deleteDoc(doc(db, "tasks", taskId));
+            } catch (error) {
+                console.error("Error deleting task:", error);
+            }
+        };
 
         document.getElementById('taskInput').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') addTask();
+            if (e.key === 'Enter') window.addTask();
         });
 
         document.getElementById('urgentSelect').addEventListener('keydown', (e) => {
