@@ -259,15 +259,70 @@
             color: #666;
         }
 
+        .quadrant-label {
+            display: none;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .q1 .quadrant-label { color: #dc2626; }
+        .q2 .quadrant-label { color: #f59e0b; }
+        .q3 .quadrant-label { color: #2563eb; }
+        .q4 .quadrant-label { color: #9ca3af; }
+
         @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+
             .header {
                 flex-direction: column;
-                gap: 15px;
+                gap: 12px;
                 text-align: center;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .auth-section {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .user-info {
+                font-size: 12px;
+            }
+
+            .add-task {
+                gap: 8px;
+                margin-bottom: 20px;
+            }
+
+            .add-task input[type="text"] {
+                min-width: 100%;
+                padding: 14px 16px;
+            }
+
+            .add-task select {
+                flex: 1;
+                padding: 14px 12px;
+            }
+
+            .add-task button {
+                width: 100%;
+                padding: 14px 24px;
+                margin-top: 5px;
             }
 
             .matrix {
                 grid-template-columns: 1fr;
+                gap: 12px;
             }
 
             .column-headers,
@@ -277,6 +332,34 @@
 
             .matrix-wrapper {
                 grid-template-columns: 1fr;
+            }
+
+            .quadrant {
+                min-height: 120px;
+                padding: 12px;
+            }
+
+            .quadrant-label {
+                display: block;
+            }
+
+            .task-item {
+                padding: 12px;
+            }
+
+            .task-item input[type="checkbox"] {
+                width: 22px;
+                height: 22px;
+            }
+
+            .delete-btn {
+                font-size: 22px;
+                padding: 0 8px;
+            }
+
+            .login-prompt {
+                padding: 20px;
+                font-size: 14px;
             }
         }
     </style>
@@ -319,15 +402,19 @@
 
             <div class="matrix">
                 <div class="quadrant q1" id="urgent-important">
+                    <div class="quadrant-label">Urgent & Important</div>
                     <ul class="task-list"></ul>
                 </div>
                 <div class="quadrant q3" id="not-urgent-important">
+                    <div class="quadrant-label">Not Urgent & Important</div>
                     <ul class="task-list"></ul>
                 </div>
                 <div class="quadrant q2" id="urgent-not-important">
+                    <div class="quadrant-label">Urgent & Not Important</div>
                     <ul class="task-list"></ul>
                 </div>
                 <div class="quadrant q4" id="not-urgent-not-important">
+                    <div class="quadrant-label">Not Urgent & Not Important</div>
                     <ul class="task-list"></ul>
                 </div>
             </div>
